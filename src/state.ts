@@ -1,3 +1,4 @@
+import { defaultColor, type ColorSettings } from './color'
 import { IDENTITY_CURVE, type CurvePoint } from './curve'
 import { PATTERNS, defaultParams } from './patterns'
 import type { Adjust, BlendMode, ParamValues, PatternId } from './types'
@@ -6,7 +7,7 @@ export const PREVIEW = 512
 export const MAX_LAYERS = 6
 
 export type ExportFormat = 'png16' | 'png8' | 'exr'
-export type ViewMap = 'height' | 'normal' | 'ao' | 'curvature' | 'roughness'
+export type ViewMap = 'color' | 'height' | 'normal' | 'ao' | 'curvature' | 'roughness'
 export type ExportMap = ViewMap | 'set'
 
 export interface MaterialSettings {
@@ -28,6 +29,8 @@ export interface Layer {
   params: Record<PatternId, ParamValues>
   seed: number
   warp: number
+  /** How far the warp field travels in a loop over the animation. 0 is still. */
+  flow: number
   tileImage: boolean
   /** Tiling blend zone, percent of the width. */
   blend: number
@@ -56,6 +59,28 @@ export interface AppState {
   material: MaterialSettings
   /** Apply AO and roughness to the 3D preview. */
   material3d: boolean
+  color: ColorSettings
+  anim: AnimState
+}
+
+/** One animated value: keys as [frame, value], sorted by frame. */
+export interface Track {
+  /** Slider step. Integer settings stay integers between keys. */
+  step: number
+  keys: [number, number][]
+}
+
+export interface AnimState {
+  frames: number
+  fps: number
+  frame: number
+  easing: 'smooth' | 'linear'
+  /** By setting path, such as adjust.blur or layer.3.p.scale. */
+  tracks: Record<string, Track>
+}
+
+export function defaultAnim(): AnimState {
+  return { frames: 48, fps: 24, frame: 0, easing: 'smooth', tracks: {} }
 }
 
 export interface LoadedImage {
@@ -106,6 +131,7 @@ export function newLayer(over: Partial<Layer> = {}): Layer {
     ) as Record<PatternId, ParamValues>,
     seed: 1,
     warp: 0,
+    flow: 0,
     tileImage: false,
     blend: 25,
     mode: 'detail',
@@ -126,11 +152,13 @@ export function defaultState(): AppState {
     view2d: 'height',
     exportMap: 'height',
     exportSize: 2048,
-    formats: { height: 'png16', normal: 'png8', ao: 'png8', curvature: 'png8', roughness: 'png8', set: 'png8' },
+    formats: { color: 'png8', height: 'png16', normal: 'png8', ao: 'png8', curvature: 'png8', roughness: 'png8', set: 'png8' },
     normalDepth: 12,
     normalY: 'gl',
     material: defaultMaterial(),
     material3d: true,
+    color: defaultColor(),
+    anim: defaultAnim(),
   }
 }
 

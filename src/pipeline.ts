@@ -1,5 +1,5 @@
 import { curveLut, isIdentity } from './curve'
-import { renderRows, stretch } from './patterns'
+import { FIXED_RANGE, renderRows, stretch } from './patterns'
 import { terrainPost } from './terrain'
 import type { BlendMode, Job, LayerSource } from './types'
 
@@ -10,7 +10,8 @@ import type { BlendMode, Job, LayerSource } from './types'
 function renderLayer(src: LayerSource, size: number): Float32Array {
   let h: Float32Array
   if (src.kind === 'procedural') {
-    h = stretch(src.raw ?? renderRows(src.pattern, src.params, src.seed, src.warp, size, 0, size))
+    h = src.raw ?? renderRows(src.pattern, src.params, src.seed, src.warp, size, 0, size, src.flowX, src.flowY)
+    if (!FIXED_RANGE.has(src.pattern)) stretch(h)
     if (src.pattern === 'terrain') terrainPost(h, size, src.params, src.seed)
   } else {
     h = src.tileable ? makeTileable(src.lum, size, src.blend) : src.lum

@@ -22,12 +22,16 @@ npm run build
 
 | Control | Effect |
 | --- | --- |
-| Preset list | Eight built-in starting points and your saved presets. Picking one replaces the current settings. |
+| Preset list | Eleven built-in starting points and your saved presets. Picking one replaces the current settings. |
+| Randomize | Builds a new stack of 1 to 3 layers with random patterns, blends and occasional terraces or island falloff. Shortcut: R. |
+| Back | Returns to the settings before the last preset, randomize or layer dice. Goes back up to 30 steps and keeps images. |
 | Save | Stores the current settings in this browser under the typed name. |
 | Copy link | Puts the settings in the URL fragment and copies the URL. Opening the link restores them. |
 | Delete | Removes the selected saved preset. |
 
 Presets and links hold settings only. Image layers come back empty.
+
+The randomizer draws each value from a range that tends to look good, narrower than its slider. It leaves the Material settings alone. The dice icon on a layer re-rolls that layer's pattern values, seed and warp, and keeps its pattern and blend.
 
 ## Layers
 
@@ -40,6 +44,7 @@ The stack composites from the bottom up. Up to 6 layers.
 | Cells | Voronoi stones, cracks or domes. |
 | Waves | Sine, triangle, sawtooth or square bands. |
 | Bricks and tiles | Rows of blocks with gap, bevel and height variation. |
+| Circuit | Printed circuit board: traces with 45° and 90° bends, pads, vias, chips with legs, copper fill. |
 | Image | Luminance of a dropped, pasted or chosen image. Bright is high. |
 
 | Blend | Result |
@@ -50,6 +55,20 @@ The stack composites from the bottom up. Up to 6 layers.
 | Max, Min | Keeps the higher or lower of the two. |
 
 Every procedural pattern tiles. Images tile only with "Make tileable" on. A drop or paste outside a layer goes to the last layer you touched.
+
+### Circuit
+
+The board sits on a grid of nodes, set by Grid. Chips go down first, with a pin on each node along their long sides. Traces then start from pins and from random nodes. Each trace runs straight, bends at 45° or 90°, and stops when it runs out of length or space. Traces never cross and never share a node.
+
+| Control | Effect |
+| --- | --- |
+| Traces | How many traces start from random nodes. |
+| Diagonals | Share of 45° bends. 0 gives right angles only. |
+| Pads and vias | Chance of a round pad or a drilled via at each trace end. |
+| Chips | How many chips to place. |
+| Copper fill | Share of the board covered in copper pour, with a clearance gap around every feature. |
+
+Heights from low to high: via holes, board, copper fill, traces, pads and pins, chips.
 
 ### Erosion
 
@@ -71,6 +90,23 @@ The simulation runs at 512 px for the preview and at up to 1024 px for exports. 
 
 Blur, flatten and every material radius are a percentage of the map width. The 512 px preview and a 4096 px export give the same result.
 
+## Color
+
+The Color section builds a base color (albedo) map from height.
+
+| Control | Effect |
+| --- | --- |
+| Palette | 14 starting gradients, such as Alpine, Island, Desert, Canyon, Circuit board and Lava. Editing a gradient switches it to Custom. |
+| Gradient | Low heights on the left, high on the right. Click the bar to add a stop, drag a stop to move it, double-click a stop to remove it. The swatch sets the selected stop's color. |
+| Smooth, Steps | Smooth blends between stops. Steps holds each color until the next stop, for hard bands like strata or circuit layers. |
+| Darken cavities | Multiplies the color by AO. |
+| Highlight edges | Lightens convex edges and darkens creases, from curvature. |
+| Show color in 3D | Uses the color as the 3D preview's base color. |
+
+Built-in presets load a matching palette. Saved presets and links store the full gradient. The randomizer keeps your current colors.
+
+The Circuit pattern keeps a fixed height per feature: holes, board, copper fill, traces, pads, chips. The Circuit board palette in Steps mode colors each one. Keep "Stretch to full range" off, or the levels shift off the palette steps.
+
 ## Material
 
 | Control | Effect |
@@ -81,16 +117,37 @@ Blur, flatten and every material radius are a percentage of the map width. The 5
 | Curvature scale, strength | Blur before measuring curvature, and its contrast. |
 | Roughness, Rougher in cavities | Base roughness, and how much cavities differ from edges. Negative values make edges rougher. |
 
-The Map view tabs show Height, Normal, AO, Curvature and Roughness. The 3D preview uses AO and roughness unless you turn that off.
+The Map view tabs show Color, Height, Normal, AO, Curvature and Roughness. The 3D preview uses AO and roughness unless you turn that off.
+
+## Animation
+
+Most sliders have a diamond (◆) next to the value. The timeline sits under the previews.
+
+| Control | Effect |
+| --- | --- |
+| ◆ next to a slider | Adds a keyframe for that setting at the current frame, or removes the one there. Outlined in yellow: the setting is animated. Filled: a key sits on this frame. |
+| Moving an animated slider | Sets a key at the current frame. |
+| Timeline | Drag to scrub. Click a yellow tick to jump to that keyframe. Space plays and pauses. |
+| Frames, FPS | Length and playback speed. |
+| Smooth, Linear | Easing between keys. |
+| Clear keys | Removes every keyframe. Settings keep their values at the current frame. |
+| Warp flow | On a layer with Warp above 0, moves the warp field in a circle once per loop. The pattern ripples, and the last frame leads seamlessly back into the first. |
+
+Example melt: key Blur at 0 on frame 1, go to the last frame, set Blur to 4%.
+
+Playback renders each new frame, and erosion or heavy stacks can render slower than the FPS. Each rendered frame is cached, so the second loop plays at full speed. Any settings change clears the cache.
+
+Download animation renders every frame at the export size and zips them as `name_map_0001.png` and onward. Blender, Cinema 4D and Unreal read numbered sequences as animated textures. It exports one map type at a time. The Material set is for stills. Presets, links and Back keep the keyframes.
 
 ## Export
 
 | Map | Formats |
 | --- | --- |
 | Displacement | PNG 16-bit, PNG 8-bit, EXR 32-bit float (one channel named `Y`) |
+| Base color | sRGB PNG, 8 or 16-bit |
 | Normal | RGB PNG, 8 or 16-bit |
 | AO, Curvature, Roughness | Grey PNG, 8 or 16-bit |
-| Material set | One zip with all five maps. Height is always 16-bit. |
+| Material set | One zip with all six maps. Height is always 16-bit. |
 
 Sizes go from 512 to 4096 px. Procedural layers and AO split across up to 16 Web Workers. A 4096 px terrain takes about 8 s, mostly erosion.
 
@@ -100,17 +157,22 @@ Height values run from 0 (black) to 1 (white). Set the midlevel in the 3D app: 0
 
 | File | Role |
 | --- | --- |
-| `src/patterns.ts` | Periodic noise and the five patterns |
+| `src/patterns.ts` | Periodic noise and the six patterns |
 | `src/terrain.ts` | Flat valleys and hydraulic erosion |
+| `src/circuit.ts` | Circuit board layout and rendering |
 | `src/pipeline.ts` | Layer blending, tiling, blur, levels, curve, terraces, island |
 | `src/curve.ts` | Monotone curve and its editor |
 | `src/normal.ts` | Sobel normals, one row at a time |
+| `src/color.ts`, `src/gradient.ts` | Palettes, base color, and the gradient editor |
 | `src/material.ts` | AO, curvature and roughness |
 | `src/encode.ts`, `src/zip.ts` | PNG, OpenEXR and zip writers |
 | `src/worker.ts` | Runs the heavy work off the main thread |
 | `src/state.ts` | App state and defaults |
 | `src/layers.ts` | Layer panel |
-| `src/presets.ts` | Built-in presets, saved presets, share links |
+| `src/presets.ts` | Built-in presets, saved presets, share links, Back history |
+| `src/randomize.ts` | Random stacks and per-layer re-rolls |
+| `src/anim.ts` | Keyframe tracks, setting paths, interpolation |
+| `src/animation.ts` | Timeline, playback, keyframe diamonds |
 | `src/preview3d.ts` | three.js plane, displaced on the CPU |
 | `src/ui.ts` | Shared control builders |
 | `src/main.ts` | Panels, image input, preview loop, export |

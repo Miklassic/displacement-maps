@@ -16,7 +16,7 @@ ctx.onmessage = (e: MessageEvent<WorkerRequest>) => {
       break
     case 'rows': {
       const s = req.source
-      result = { id: req.id, height: renderRows(s.pattern, s.params, s.seed, s.warp, req.size, req.y0, req.y1), ms: 0 }
+      result = { id: req.id, height: renderRows(s.pattern, s.params, s.seed, s.warp, req.size, req.y0, req.y1, s.flowX, s.flowY), ms: 0 }
       break
     }
     case 'ao':

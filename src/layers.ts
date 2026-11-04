@@ -1,4 +1,5 @@
 import { PATTERNS, type ParamDef } from './patterns'
+import { randomizeLayer } from './randomize'
 import { BLEND_MODES, MAX_LAYERS, images, layerName, newLayer, state, type Layer } from './state'
 import type { ParamValues, PatternId } from './types'
 import { checkControl, icon, iconButton, rangeControl, segmented, selectControl } from './ui'
@@ -8,6 +9,8 @@ export interface LayerHooks {
   changed: () => void
   /** Load a file into a layer. */
   loadImage: (layer: Layer, file: File) => void
+  /** Called before a change the Back button should be able to undo. */
+  remember: () => void
 }
 
 let host: HTMLElement
@@ -85,10 +88,17 @@ function layerCard(layer: Layer): HTMLElement {
     renderLayers()
     hooks.changed()
   })
+  const dice = iconButton('dice', 'Randomize this layer', () => {
+    hooks.remember()
+    randomizeLayer(layer)
+    renderLayers()
+    hooks.changed()
+  })
+  dice.hidden = layer.kind !== 'procedural'
   up.disabled = index === state.layers.length - 1
   down.disabled = bottom
   del.disabled = state.layers.length === 1
-  actions.append(eye, up, down, del)
+  actions.append(dice, eye, up, down, del)
   head.append(title, actions)
   card.append(head)
 
@@ -110,6 +120,7 @@ function layerCard(layer: Layer): HTMLElement {
       }),
       rangeControl({
         label: 'Opacity', min: 0, max: 1, step: 0.01, value: layer.opacity, reset: 0.5,
+        anim: `layer.${layer.id}.opacity`,
         onInput: (v) => {
           layer.opacity = v
           updateMeta()
@@ -150,7 +161,7 @@ function move(layer: Layer, dir: 1 | -1) {
   hooks.changed()
 }
 
-function paramControl(def: ParamDef, values: ParamValues): HTMLElement {
+function paramControl(def: ParamDef, values: ParamValues, animPrefix: string): HTMLElement {
   if (def.kind === 'select') {
     return selectControl(def.label, def.options, String(values[def.key]), (v) => {
       values[def.key] = v
@@ -164,6 +175,7 @@ function paramControl(def: ParamDef, values: ParamValues): HTMLElement {
     step: def.step,
     value: Number(values[def.key]),
     reset: def.value,
+    anim: animPrefix + def.key,
     onInput: (v) => {
       values[def.key] = v
       hooks.changed()
@@ -177,12 +189,23 @@ function proceduralControls(layer: Layer, el: HTMLElement, name: HTMLElement) {
   seedRow.className = 'seed'
 
   const buildParams = () => {
-    params.replaceChildren(...PATTERNS[layer.pattern].params.map((d) => paramControl(d, layer.params[layer.pattern])))
+    params.replaceChildren(
+      ...PATTERNS[layer.pattern].params.map((d) => paramControl(d, layer.params[layer.pattern], `layer.${layer.id}.p.`)),
+    )
     params.append(
       rangeControl({
         label: 'Warp', min: 0, max: 1, step: 0.01, value: layer.warp, reset: 0,
+        anim: `layer.${layer.id}.warp`,
         onInput: (v) => {
           layer.warp = v
+          hooks.changed()
+        },
+      }),
+      rangeControl({
+        label: 'Warp flow', min: 0, max: 1, step: 0.01, value: layer.flow, reset: 0,
+        anim: `layer.${layer.id}.flow`,
+        onInput: (v) => {
+          layer.flow = v
           hooks.changed()
         },
       }),

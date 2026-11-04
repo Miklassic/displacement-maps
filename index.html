@@ -36,6 +36,11 @@
         </section>
 
         <section>
+          <h2>Color</h2>
+          <div id="color-params"></div>
+        </section>
+
+        <section>
           <h2>Material</h2>
           <div id="material-params"></div>
         </section>
@@ -44,6 +49,7 @@
           <h2>Export</h2>
           <div id="export-params"></div>
           <button type="button" id="export" class="primary">Download</button>
+          <button type="button" id="export-anim" class="wide">Download animation</button>
           <p class="hint" id="export-note"></p>
         </section>
       </aside>
@@ -52,6 +58,7 @@
         <figure class="view">
           <figcaption class="view-bar">
             <div class="segmented small" id="view-tabs" role="group" aria-label="Map view">
+              <button type="button" data-view="color">Color</button>
               <button type="button" data-view="height">Height</button>
               <button type="button" data-view="normal">Normal</button>
               <button type="button" data-view="ao">AO</button>
@@ -69,6 +76,7 @@
           </figcaption>
           <div class="view-body" id="viewport"></div>
         </figure>
+        <div id="timeline" class="timeline"></div>
         <footer id="status" class="status" role="status"></footer>
       </main>
     </div>

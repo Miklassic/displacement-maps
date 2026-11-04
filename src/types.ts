@@ -1,6 +1,6 @@
 import type { MaterialOptions } from './material'
 
-export type PatternId = 'terrain' | 'noise' | 'cells' | 'waves' | 'bricks'
+export type PatternId = 'terrain' | 'noise' | 'cells' | 'waves' | 'bricks' | 'circuit'
 
 export type ParamValues = Record<string, number | string>
 
@@ -10,6 +10,9 @@ export interface ProceduralSource {
   params: ParamValues
   seed: number
   warp: number
+  /** Warp field offset in map widths, for Flow. */
+  flowX?: number
+  flowY?: number
   /** Pattern rendered ahead of time by several workers. Skips rendering. */
   raw?: Float32Array
 }

@@ -2,6 +2,20 @@
 
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
+/** Hooks the keyframe diamonds call. Set once by main.ts. */
+export interface AnimHooks {
+  status: (path: string) => 'none' | 'track' | 'key'
+  toggle: (path: string, value: number, step: number) => void
+  edited: (path: string, value: number, step: number) => void
+  register: (path: string, ctl: { el: HTMLElement; setValue: (v: number) => void; refresh: () => void }) => void
+}
+
+let animHooks: AnimHooks | null = null
+
+export function setAnimHooks(h: AnimHooks) {
+  animHooks = h
+}
+
 export function rangeControl(opts: {
   label: string
   min: number
@@ -10,6 +24,8 @@ export function rangeControl(opts: {
   value: number
   reset: number
   suffix?: string
+  /** Setting path for keyframes. Adds a keyframe diamond. */
+  anim?: string
   onInput: (v: number) => void
 }): HTMLElement {
   const wrap = document.createElement('div')
@@ -38,12 +54,27 @@ export function rangeControl(opts: {
   suffix.className = 'suffix'
   suffix.textContent = opts.suffix ?? ''
 
+  const path = opts.anim
+  const hooks = path ? animHooks : null
+  let diamond: HTMLButtonElement | null = null
+  const refresh = () => {
+    if (!diamond || !hooks || !path) return
+    const s = hooks.status(path)
+    diamond.dataset.state = s
+    diamond.title = s === 'key' ? 'Remove keyframe at this frame' : 'Add keyframe at this frame'
+    diamond.setAttribute('aria-pressed', String(s === 'key'))
+  }
+
   const set = (v: number, from?: HTMLInputElement) => {
     if (!Number.isFinite(v)) return
     v = Math.min(opts.max, Math.max(opts.min, v))
     if (from !== range) range.value = String(v)
     if (from !== num) num.value = String(v)
     opts.onInput(v)
+    if (hooks && path) {
+      hooks.edited(path, v, opts.step)
+      refresh()
+    }
   }
   range.addEventListener('input', () => set(Number(range.value), range))
   num.addEventListener('change', () => set(Number(num.value), num))
@@ -52,6 +83,26 @@ export function rangeControl(opts: {
   const value = document.createElement('div')
   value.className = 'value'
   value.append(num, suffix)
+  if (hooks && path) {
+    diamond = document.createElement('button')
+    diamond.type = 'button'
+    diamond.className = 'key'
+    diamond.setAttribute('aria-label', `Keyframe ${opts.label}`)
+    diamond.addEventListener('click', () => {
+      hooks.toggle(path, Number(range.value), opts.step)
+      refresh()
+    })
+    value.prepend(diamond)
+    refresh()
+    hooks.register(path, {
+      el: wrap,
+      setValue: (v) => {
+        range.value = String(v)
+        num.value = String(v)
+      },
+      refresh,
+    })
+  }
   head.append(label, value)
   wrap.append(head, range)
   return wrap
@@ -119,6 +170,10 @@ const ICONS = {
   down: '<path d="M8 3v10M4 9l4 4 4-4"/>',
   close: '<path d="M4 4l8 8M12 4l-8 8"/>',
   plus: '<path d="M8 3v10M3 8h10"/>',
+  play: '<path d="M5 3.5v9l7-4.5z" fill="currentColor"/>',
+  pause: '<path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.2"/>',
+  first: '<path d="M4 3.5v9M12 3.5v9L6 8z"/>',
+  dice: '<rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/><circle cx="5.5" cy="5.5" r=".6" fill="currentColor"/><circle cx="10.5" cy="10.5" r=".6" fill="currentColor"/><circle cx="8" cy="8" r=".6" fill="currentColor"/><circle cx="10.5" cy="5.5" r=".6" fill="currentColor"/><circle cx="5.5" cy="10.5" r=".6" fill="currentColor"/>',
 }
 
 export type IconName = keyof typeof ICONS

@@ -1,3 +1,4 @@
+import { circuitFn } from './circuit'
 import type { ParamValues, PatternId } from './types'
 
 // Every pattern is periodic over the unit square, so every map tiles.
@@ -57,7 +58,23 @@ export const PATTERNS: Record<PatternId, { label: string; params: ParamDef[] }> 
       { kind: 'range', key: 'vary', label: 'Height variation', min: 0, max: 1, step: 0.01, value: 0.3 },
     ],
   },
+  circuit: {
+    label: 'Circuit',
+    params: [
+      { kind: 'range', key: 'grid', label: 'Grid', min: 8, max: 64, step: 1, value: 24 },
+      { kind: 'range', key: 'density', label: 'Traces', min: 0, max: 1, step: 0.01, value: 0.6 },
+      { kind: 'range', key: 'width', label: 'Trace width', min: 0.05, max: 0.4, step: 0.01, value: 0.16 },
+      { kind: 'range', key: 'diagonal', label: 'Diagonals', min: 0, max: 1, step: 0.01, value: 0.4 },
+      { kind: 'range', key: 'pads', label: 'Pads and vias', min: 0, max: 1, step: 0.01, value: 0.7 },
+      { kind: 'range', key: 'chips', label: 'Chips', min: 0, max: 1, step: 0.01, value: 0.4 },
+      { kind: 'range', key: 'fill', label: 'Copper fill', min: 0, max: 1, step: 0.01, value: 0 },
+      { kind: 'range', key: 'bevel', label: 'Bevel', min: 0, max: 1, step: 0.01, value: 0.4 },
+    ],
+  },
 }
+
+/** Patterns that already return 0..1 with meaningful levels. Not stretched. */
+export const FIXED_RANGE = new Set<PatternId>(['circuit'])
 
 export function defaultParams(id: PatternId): ParamValues {
   const out: ParamValues = {}
@@ -192,6 +209,8 @@ type Fn = (u: number, v: number) => number
 function patternFn(id: PatternId, P: ParamValues, seed: number): Fn {
   const num = (k: string) => Number(P[k])
   switch (id) {
+    case 'circuit':
+      return circuitFn(P, seed)
     case 'terrain': {
       // Smooth hills blended with ridged multifractal peaks. Valleys and
       // erosion run afterwards, in terrain.ts, because they need the whole map.
@@ -293,6 +312,8 @@ export function renderRows(
   size: number,
   y0: number,
   y1: number,
+  flowX = 0,
+  flowY = 0,
 ): Float32Array {
   const fn = patternFn(id, params, seed)
   const out = new Float32Array((y1 - y0) * size)
@@ -304,8 +325,9 @@ export function renderRows(
       let u = (x + 0.5) / size
       let v = v0
       if (w > 0) {
-        const du = fbm(u, v0, 3, 4, 0.5, seed + 911, SMOOTH)
-        const dv = fbm(u, v0, 3, 4, 0.5, seed + 577, SMOOTH)
+        // The warp field is periodic, so any offset keeps the map tiling.
+        const du = fbm(u + flowX, v0 + flowY, 3, 4, 0.5, seed + 911, SMOOTH)
+        const dv = fbm(u + flowX, v0 + flowY, 3, 4, 0.5, seed + 577, SMOOTH)
         u += du * w
         v += dv * w
         u -= Math.floor(u)

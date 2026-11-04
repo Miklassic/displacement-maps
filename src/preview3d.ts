@@ -37,6 +37,47 @@ export class Preview3D {
   }
 
   private orm: THREE.DataTexture | null = null
+  private albedo: THREE.DataTexture | null = null
+
+  /** RGB 0..1, row-major from the top. Pass null for the plain grey material. */
+  setColor(rgb: Float32Array | null, n: number) {
+    if (!this.mesh) return
+    const mat = this.mesh.material
+    if (!rgb) {
+      mat.map = null
+      mat.color.set(0xc9c6c0)
+      mat.needsUpdate = true
+      this.render()
+      return
+    }
+    if (!this.albedo || this.albedo.image.width !== n) {
+      this.albedo?.dispose()
+      this.albedo = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n, THREE.RGBAFormat)
+      this.albedo.colorSpace = THREE.SRGBColorSpace
+      this.albedo.wrapS = this.albedo.wrapT = THREE.RepeatWrapping
+      this.albedo.magFilter = THREE.LinearFilter
+      this.albedo.minFilter = THREE.LinearMipmapLinearFilter
+      this.albedo.generateMipmaps = true
+    }
+    const data = this.albedo.image.data as Uint8Array
+    for (let y = 0; y < n; y++) {
+      const src = y * n
+      const dst = (n - 1 - y) * n
+      for (let x = 0; x < n; x++) {
+        const o = (dst + x) * 4
+        const s = (src + x) * 3
+        data[o] = Math.round(rgb[s] * 255)
+        data[o + 1] = Math.round(rgb[s + 1] * 255)
+        data[o + 2] = Math.round(rgb[s + 2] * 255)
+        data[o + 3] = 255
+      }
+    }
+    this.albedo.needsUpdate = true
+    mat.map = this.albedo
+    mat.color.set(0xffffff)
+    mat.needsUpdate = true
+    this.render()
+  }
 
   /**
    * AO in red and roughness in green, like a glTF ORM texture. Pass null to
@@ -111,9 +152,33 @@ export class Preview3D {
     const pos = this.mesh.geometry.attributes.position as THREE.BufferAttribute
     const arr = pos.array as Float32Array
     // PlaneGeometry vertex order is row-major from the top edge, like the map.
-    for (let i = 0; i < this.height.length; i++) arr[i * 3 + 1] = (this.height[i] - 0.5) * this.strength
+    const h = this.height
+    const n = this.size
+    const s = this.strength
+    for (let i = 0; i < h.length; i++) arr[i * 3 + 1] = (h[i] - 0.5) * s
     pos.needsUpdate = true
-    this.mesh.geometry.computeVertexNormals()
+    // Normals from central differences on the grid. Much faster than
+    // computeVertexNormals, and the same result for a regular grid.
+    const nor = this.mesh.geometry.attributes.normal as THREE.BufferAttribute
+    const na = nor.array as Float32Array
+    const k = (s * (n - 1)) / 2
+    for (let y = 0; y < n; y++) {
+      const up = (y > 0 ? y - 1 : y) * n
+      const down = (y < n - 1 ? y + 1 : y) * n
+      const row = y * n
+      for (let x = 0; x < n; x++) {
+        const l = x > 0 ? x - 1 : x
+        const r = x < n - 1 ? x + 1 : x
+        const nx = -(h[row + r] - h[row + l]) * k
+        const nz = -(h[down + x] - h[up + x]) * k
+        const inv = 1 / Math.sqrt(nx * nx + 1 + nz * nz)
+        const o = (row + x) * 3
+        na[o] = nx * inv
+        na[o + 1] = inv
+        na[o + 2] = nz * inv
+      }
+    }
+    nor.needsUpdate = true
     this.mesh.geometry.computeBoundingSphere()
     this.render()
   }
