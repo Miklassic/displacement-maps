@@ -10,8 +10,9 @@ Browser tool that makes displacement maps and material sets. Vite, TypeScript, t
 
 ## Code
 
-- Keep the app client-only. No backend, no external API calls, no tracking.
-- Ask before you add a runtime dependency. `three` is the only one.
+- Keep the app client-only. No backend and no external API calls.
+- Vercel Analytics is the only tracking. Add no other.
+- Ask before you add a runtime dependency. Allowed: `three`, `@vercel/analytics`.
 - Every procedural pattern must tile. Check the opposite edges after you change a pattern.
 - Give blur and radius values as a percentage of map width, never in pixels.
 - Put per-pixel work in the worker path (`src/worker.ts`), not on the main thread.

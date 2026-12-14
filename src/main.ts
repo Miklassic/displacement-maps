@@ -1,4 +1,5 @@
 import './style.css'
+import { inject } from '@vercel/analytics'
 import { PALETTES, colorLut, colorRow, paletteColor } from './color'
 import { IDENTITY_CURVE, curveEditor, type CurvePoint } from './curve'
 import { gradientEditor } from './gradient'
@@ -1155,3 +1156,6 @@ if (shared) applyPreset(shared)
 renderPanels()
 requestPreview()
 if (shared) setStatus('Loaded settings from the link.')
+
+// Page views on the live site. Does nothing on localhost.
+inject()
