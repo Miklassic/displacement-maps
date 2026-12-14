@@ -110,6 +110,7 @@ export function defaultAdjust(): Adjust {
     black: 0,
     white: 1,
     gamma: 1,
+    contrast: 1,
     invert: false,
     curve: IDENTITY_CURVE.map((p) => [...p] as CurvePoint),
     terraces: 0,

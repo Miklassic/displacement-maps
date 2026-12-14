@@ -35,6 +35,8 @@ export interface Adjust {
   black: number
   white: number
   gamma: number
+  /** Spread around mid-grey. 1 is unchanged, 0 is flat grey. */
+  contrast: number
   invert: boolean
   /** Height remap, [x, y] pairs in 0..1, sorted by x. */
   curve: [number, number][]

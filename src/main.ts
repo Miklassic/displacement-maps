@@ -89,6 +89,10 @@ function buildAdjustControls() {
       label: 'Gamma', anim: 'adjust.gamma', min: 0.2, max: 5, step: 0.01, value: a.gamma, reset: 1,
       onInput: (v) => { a.gamma = v; requestPreview() },
     }),
+    rangeControl({
+      label: 'Contrast', anim: 'adjust.contrast', min: 0, max: 3, step: 0.01, value: a.contrast, reset: 1,
+      onInput: (v) => { a.contrast = v; requestPreview() },
+    }),
     checkControl('Stretch to full range', a.stretch, (v) => { a.stretch = v; requestPreview() }),
     checkControl('Invert', a.invert, (v) => { a.invert = v; requestPreview() }),
   )

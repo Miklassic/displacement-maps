@@ -73,6 +73,7 @@ export function buildHeight(job: Job): Float32Array {
   const black = adjust.black
   const span = Math.max(1e-6, adjust.white - adjust.black)
   const inv = 1 / adjust.gamma
+  const contrast = adjust.contrast
   const lut = isIdentity(adjust.curve) ? null : curveLut(adjust.curve)
   const last = lut ? lut.length - 1 : 0
   const steps = Math.round(adjust.terraces)
@@ -81,6 +82,10 @@ export function buildHeight(job: Job): Float32Array {
     let v = (h[i] - black) / span
     v = v < 0 ? 0 : v > 1 ? 1 : v
     if (inv !== 1) v = Math.pow(v, inv)
+    if (contrast !== 1) {
+      v = 0.5 + (v - 0.5) * contrast
+      v = v < 0 ? 0 : v > 1 ? 1 : v
+    }
     if (lut) {
       const p = v * last
       const k = Math.min(last - 1, Math.floor(p))

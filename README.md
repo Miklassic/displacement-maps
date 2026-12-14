@@ -84,6 +84,7 @@ The simulation runs at 512 px for the preview and at up to 1024 px for exports. 
 | Blur | Gaussian blur. |
 | Black point, White point | Clip the range before it is stretched back to 0..1. |
 | Gamma | Above 1 widens high areas. Below 1 sharpens peaks. |
+| Contrast | Spreads heights away from mid-grey. 1 leaves them unchanged, 0 gives flat grey. Heights past 0 or 1 clip. |
 | Curve | Drag points to remap height. Click to add a point, double-click to remove one. |
 | Terraces | Turns slopes into steps. Flatness sets how much of each step stays level. |
 | Island | Fades height to zero towards the edges. |
