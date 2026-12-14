@@ -1,4 +1,4 @@
-# Displacement maps
+# Peakture
 
 Browser tool that makes displacement maps and material sets. Vite, TypeScript, three.js. No backend.
 

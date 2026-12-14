@@ -1,6 +1,6 @@
-# Displacement maps
+# Peakture
 
-A browser tool that makes displacement maps and full material sets for 3D apps. It generates seamless patterns, eroded terrain, or converts photos. There is no backend, and images stay on the machine. The live site counts page views with Vercel Analytics, which sets no cookies.
+Peakture is a browser tool that makes displacement maps and full material sets for 3D apps. It generates seamless patterns, eroded terrain, or converts photos. There is no backend, and images stay on the machine. The live site counts page views with Vercel Analytics, which sets no cookies.
 
 ## Commands
 
