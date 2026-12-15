@@ -241,15 +241,19 @@ export const BUILTIN: Record<string, PresetData> = {
     ],
     strength: 0.04,
   },
-  'Wood planks': {
+  'Wood grain': {
     v: 1,
     color: { palette: 'Wood' },
-    layers: [
-      L('bricks', { cols: 1, rows: 8, offset: 0.37, mortar: 0.03, bevel: 0.08, vary: 0.15 }, { seed: 6 }),
-      L('waves', { profile: 'sine', fx: 0, fy: 64 }, { warp: 0.3, opacity: 0.12, seed: 2 }),
-    ],
-    strength: 0.03,
+    layers: [L('wood', { figure: 'cathedral', rings: 20, wobble: 0.4, sharp: 0.4, knots: 0.15, grain: 0.4, pores: 0.3 }, { seed: 6 })],
+    strength: 0.02,
     material: { roughBase: 0.7, roughVary: 0.2 },
+  },
+  Biomech: {
+    v: 1,
+    color: { palette: 'Steel' },
+    layers: [L('biomech', { detail: 2 }, { seed: 3 })],
+    strength: 0.08,
+    material: { aoRadius: 2, aoStrength: 1.2, roughBase: 0.35, roughVary: 0.3 },
   },
   'Hammered metal': {
     v: 1,
@@ -270,27 +274,6 @@ export const BUILTIN: Record<string, PresetData> = {
     adjust: { stretch: false },
     strength: 0.02,
     material: { aoRadius: 0.8, roughBase: 0.45, roughVary: -0.3 },
-  },
-  'Dense microchip': {
-    v: 1,
-    color: { palette: 'Circuit board' },
-    layers: [
-      L('circuit', { grid: 56, density: 0.95, width: 0.12, diagonal: 0.25, pads: 0.5, chips: 0.25, fill: 0.7, bevel: 0.3 }, { seed: 31 }),
-      L('noise', { scale: 24, octaves: 3, gain: 0.5 }, { opacity: 0.04, seed: 2 }),
-    ],
-    adjust: { stretch: false },
-    strength: 0.012,
-    material: { aoRadius: 0.5, roughBase: 0.35 },
-  },
-  'Tech panels': {
-    v: 1,
-    color: { palette: 'Sci-fi' },
-    layers: [
-      L('bricks', { cols: 3, rows: 4, offset: 0, mortar: 0.02, bevel: 0.05, vary: 0.25 }, { seed: 9 }),
-      L('circuit', { grid: 36, density: 0.5, width: 0.14, chips: 0.2, pads: 0.6 }, { mode: 'detail', opacity: 0.35, seed: 14 }),
-    ],
-    strength: 0.03,
-    material: { roughBase: 0.4, roughVary: 0.2 },
   },
   'Rock strata': {
     v: 1,

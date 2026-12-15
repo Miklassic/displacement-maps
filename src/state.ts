@@ -68,6 +68,21 @@ export interface Track {
   /** Slider step. Integer settings stay integers between keys. */
   step: number
   keys: [number, number][]
+  /** Slider range. Wiggle scales to it and stays inside it. */
+  min?: number
+  max?: number
+  /** Colour slot in the timeline, 0..7. */
+  color?: number
+  /** Smooth random motion on top of the keys. Loops with the animation. */
+  wiggle?: Wiggle
+}
+
+export interface Wiggle {
+  /** Share of the slider range, 0..1. */
+  amount: number
+  /** Cycles per loop. A whole number, so the loop is seamless. */
+  speed: number
+  seed: number
 }
 
 export interface AnimState {

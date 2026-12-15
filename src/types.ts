@@ -1,6 +1,16 @@
 import type { MaterialOptions } from './material'
 
-export type PatternId = 'terrain' | 'noise' | 'cells' | 'waves' | 'bricks' | 'circuit'
+export type PatternId =
+  | 'terrain'
+  | 'noise'
+  | 'cells'
+  | 'waves'
+  | 'bricks'
+  | 'circuit'
+  | 'wood'
+  | 'weave'
+  | 'scales'
+  | 'biomech'
 
 export type ParamValues = Record<string, number | string>
 
@@ -13,6 +23,8 @@ export interface ProceduralSource {
   /** Warp field offset in map widths, for Flow. */
   flowX?: number
   flowY?: number
+  /** Animation time 0..1, for patterns that move on their own. */
+  time?: number
   /** Pattern rendered ahead of time by several workers. Skips rendering. */
   raw?: Float32Array
 }

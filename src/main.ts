@@ -1,6 +1,6 @@
 import './style.css'
 import { inject } from '@vercel/analytics'
-import { PALETTES, colorLut, colorRow, paletteColor } from './color'
+import { PALETTES, PALETTE_GROUPS, colorLut, colorRow, paletteColor } from './color'
 import { IDENTITY_CURVE, curveEditor, type CurvePoint } from './curve'
 import { gradientEditor } from './gradient'
 import { encodeExr, encodePng, encodePngRows } from './encode'
@@ -34,7 +34,7 @@ import {
   toHash,
   type PresetData,
 } from './presets'
-import { randomStack } from './randomize'
+import { randomStack, randomizeLayer } from './randomize'
 import { makeZip } from './zip'
 import type { Job, JobResult, LayerSource, ProceduralSource, WorkerRequest } from './types'
 import { $, checkControl, icon, rangeControl, segmented, selectControl } from './ui'
@@ -212,15 +212,24 @@ function buildExportControls() {
 
 function buildColorControls() {
   const c = state.color
-  const names = Object.keys(PALETTES)
-  const options: [string, string][] = names.map((n) => [n, n])
-  if (c.palette === 'Custom') options.push(['Custom', 'Custom'])
-  const palette = selectControl('Palette', options, c.palette, (v) => {
+  const palette = selectControl('Palette', [], c.palette, (v) => {
     const keep = { cavity: c.cavity, edges: c.edges, show3d: c.show3d }
     state.color = paletteColor(v, keep)
     buildColorControls()
     colorChanged()
   })
+  // Palettes in sections: Alpine, Organic, Science fiction and so on.
+  {
+    const sel = palette.querySelector('select')!
+    for (const [title, names] of PALETTE_GROUPS) {
+      const group = document.createElement('optgroup')
+      group.label = title
+      for (const n of names) if (n in PALETTES) group.append(new Option(n, n, false, n === c.palette))
+      sel.append(group)
+    }
+    if (c.palette === 'Custom') sel.add(new Option('Custom', 'Custom', false, true))
+    sel.value = c.palette
+  }
   const markCustom = () => {
     if (state.color.palette === 'Custom') return
     state.color.palette = 'Custom'
@@ -372,6 +381,21 @@ function randomize() {
   setStatus(`Randomized: ${names}. Press R for another, Back to undo.`)
 }
 
+/** New settings for every pattern layer. Keeps the patterns, blends, palette and images. */
+function varyLayers() {
+  const procedural = state.layers.filter((l) => l.kind === 'procedural')
+  if (!procedural.length) {
+    setStatus('No pattern layers to vary. Image layers keep their image.')
+    return
+  }
+  pushHistory()
+  for (const l of procedural) randomizeLayer(l)
+  presetChoice = ''
+  renderPanels()
+  requestPreview()
+  setStatus(`New settings for ${procedural.map((l) => layerName(l)).join(', ')}. Press V for more, Back to undo.`)
+}
+
 function goBack() {
   if (!popHistory()) return
   presetChoice = ''
@@ -408,18 +432,24 @@ function buildPresetControls() {
   const dice = document.createElement('button')
   dice.type = 'button'
   dice.className = 'primary-soft'
-  dice.innerHTML = `${icon('dice')}<span>Randomize</span>`
-  dice.title = 'New random layers (R)'
+  dice.innerHTML = `${icon('dice')}<span>New layers</span>`
+  dice.title = 'Replace all layers with new random ones (R)'
   dice.addEventListener('click', randomize)
+  const vary = document.createElement('button')
+  vary.type = 'button'
+  vary.innerHTML = `${icon('shuffle')}<span>Vary</span>`
+  vary.title = 'New settings for the current layers, same patterns (V)'
+  vary.addEventListener('click', varyLayers)
   const back = document.createElement('button')
   back.type = 'button'
   back.textContent = 'Back'
   back.disabled = historySize() === 0
-  back.title = 'Return to the settings before the last preset or randomize'
+  back.title = 'Return to the settings before the last preset, randomize or vary'
   back.addEventListener('click', goBack)
   const row0 = document.createElement('div')
-  row0.className = 'preset-row'
-  row0.append(dice, back)
+  row0.className = 'preset-row random-row'
+  row0.append(dice, vary, back)
+  $('random-params').replaceChildren(row0)
 
   const name = document.createElement('input')
   name.type = 'text'
@@ -479,7 +509,7 @@ function buildPresetControls() {
   const row2 = document.createElement('div')
   row2.className = 'preset-row'
   row2.append(link, del)
-  $('preset-params').replaceChildren(sel, row0, row1, row2)
+  $('preset-params').replaceChildren(sel, row1, row2)
 }
 
 // ---------- images ----------
@@ -557,6 +587,7 @@ function layerSource(l: Layer, size: number): LayerSource | null {
     warp: l.warp,
     flowX: r * Math.cos(a),
     flowY: r * Math.sin(a),
+    time: timeOf(state.anim.frame),
     ...blend,
   }
 }
@@ -607,6 +638,7 @@ async function renderParallel(source: ProceduralSource, size: number): Promise<F
     warp: source.warp,
     flowX: source.flowX,
     flowY: source.flowY,
+    time: source.time,
   }
   try {
     const parts = await Promise.all(
@@ -1047,7 +1079,7 @@ function updateAnimExport() {
   b.disabled = !on
   b.title = on
     ? `Renders ${state.anim.frames} frames at the export size into a zip`
-    : 'Add keyframes, or set Warp flow on a layer with Warp, to animate'
+    : 'Add keyframes, set Warp flow on a layer with Warp, or turn up a motion setting on a pattern, to animate'
 }
 
 let cancelAnimExport = false
@@ -1135,6 +1167,7 @@ window.addEventListener('keydown', (e) => {
   const t = e.target
   if (t instanceof Element && t.closest('input, select, textarea, [contenteditable]')) return
   if (e.key === 'r' || e.key === 'R') randomize()
+  if (e.key === 'v' || e.key === 'V') varyLayers()
   if (e.key === ' ' && !(t instanceof HTMLButtonElement)) {
     e.preventDefault()
     togglePlay()

@@ -1,5 +1,5 @@
-import { PATTERNS, type ParamDef } from './patterns'
-import { randomizeLayer } from './randomize'
+import { OPEN_GROUPS, PATTERNS, type ParamDef } from './patterns'
+import { randomizeLayer, randomizeSliders, randomizeWarp } from './randomize'
 import { BLEND_MODES, MAX_LAYERS, images, layerName, newLayer, state, type Layer } from './state'
 import type { ParamValues, PatternId } from './types'
 import { checkControl, icon, iconButton, rangeControl, segmented, selectControl } from './ui'
@@ -183,16 +183,87 @@ function paramControl(def: ParamDef, values: ParamValues, animPrefix: string): H
   })
 }
 
+// Which setting groups are open, per pattern. Kept in this browser.
+const GROUP_KEY = 'oro.groups'
+const groupState: Record<string, boolean> = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(GROUP_KEY) || '{}')
+  } catch {
+    return {}
+  }
+})()
+
+/** A folding group of settings. The title row opens and closes it. */
+function groupControl(pattern: string, title: string, children: HTMLElement[], roll?: () => void): HTMLElement {
+  const box = document.createElement('details')
+  box.className = 'param-group'
+  const id = `${pattern}:${title}`
+  box.open = groupState[id] ?? OPEN_GROUPS.has(title)
+  const head = document.createElement('summary')
+  const label = document.createElement('span')
+  label.textContent = title
+  head.append(label)
+  if (roll) {
+    // Dice in the title row: new values for this group only. It does not fold the group.
+    const dice = iconButton('dice', `Randomize ${title}`, roll)
+    dice.classList.add('group-dice')
+    dice.addEventListener('click', (e) => e.preventDefault())
+    head.append(dice)
+  }
+  box.append(head, ...children)
+  box.addEventListener('toggle', () => {
+    groupState[id] = box.open
+    try {
+      localStorage.setItem(GROUP_KEY, JSON.stringify(groupState))
+    } catch {
+      // Storage full or blocked: the state lasts until reload.
+    }
+  })
+  return box
+}
+
 function proceduralControls(layer: Layer, el: HTMLElement, name: HTMLElement) {
   const params = document.createElement('div')
   const seedRow = document.createElement('div')
   seedRow.className = 'seed'
 
+  // Each roll is a Back step. Seed stays, so only the sliders change.
+  const reroll = (fn: () => void) => {
+    hooks.remember()
+    fn()
+    buildParams()
+    hooks.changed()
+  }
+  const rollRow = document.createElement('div')
+  rollRow.className = 'roll-row'
+  const rollBtn = (text: string, title: string, fn: () => void) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.innerHTML = `${icon('dice')}<span>${text}</span>`
+    b.title = title
+    b.addEventListener('click', () => reroll(fn))
+    return b
+  }
+  rollRow.append(
+    rollBtn('Randomize', 'New slider values in the good-looking range. Keeps the seed.', () => randomizeSliders(layer)),
+    rollBtn('Wild', 'New slider values anywhere on each slider. Keeps the seed.', () => randomizeSliders(layer, { wide: true })),
+  )
+
   const buildParams = () => {
+    const values = layer.params[layer.pattern]
+    const ctrl = (d: ParamDef) => paramControl(d, values, `layer.${layer.id}.p.`)
+    const defs = PATTERNS[layer.pattern].params
+    const groups = new Map<string, ParamDef[]>()
+    for (const d of defs) if (d.group) groups.set(d.group, [...(groups.get(d.group) ?? []), d])
     params.replaceChildren(
-      ...PATTERNS[layer.pattern].params.map((d) => paramControl(d, layer.params[layer.pattern], `layer.${layer.id}.p.`)),
+      ...defs.filter((d) => !d.group).map(ctrl),
+      ...[...groups].map(([title, ds]) =>
+        groupControl(layer.pattern, title, ds.map(ctrl), () =>
+          reroll(() => randomizeSliders(layer, { keys: new Set(ds.map((d) => d.key)) })),
+        ),
+      ),
     )
-    params.append(
+    params.append(groupControl(layer.pattern, 'Warp', [
       rangeControl({
         label: 'Warp', min: 0, max: 1, step: 0.01, value: layer.warp, reset: 0,
         anim: `layer.${layer.id}.warp`,
@@ -209,7 +280,7 @@ function proceduralControls(layer: Layer, el: HTMLElement, name: HTMLElement) {
           hooks.changed()
         },
       }),
-    )
+    ], () => reroll(() => randomizeWarp(layer))))
   }
   const buildSeed = () => {
     const shuffle = document.createElement('button')
@@ -245,6 +316,7 @@ function proceduralControls(layer: Layer, el: HTMLElement, name: HTMLElement) {
         hooks.changed()
       },
     ),
+    rollRow,
     params,
     seedRow,
   )
